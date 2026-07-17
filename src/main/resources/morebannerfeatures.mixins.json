@@ -4,8 +4,6 @@
 	"package": "de.kxmischesdomi.morebannerfeatures.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"mixins": [
-		"banner.BannerBlockMixin",
-		"banner.StandingAndWallBlockItemMixin",
 		"boat.BoatMixin",
 		"horse.AbstractChestedHorseMixin",
 		"horse.AbstractHorseMixin",
