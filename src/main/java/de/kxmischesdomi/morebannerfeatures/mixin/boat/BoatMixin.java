@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -57,6 +56,7 @@ public abstract class BoatMixin extends Entity implements Bannerable {
 		return this.entityData.get(BANNER);
 	}
 
+	@Override
 	public void setBannerItem(ItemStack itemStack) {
 		this.entityData.set(BANNER, itemStack);
 	}
@@ -83,20 +83,11 @@ public abstract class BoatMixin extends Entity implements Bannerable {
 		}
 	}
 
-
-	// VehicleEntity has two overloads named "destroy" (Item and DamageSource) -- a bare method name is
-	// ambiguous between them (confirmed via the real 1.21.1 VehicleEntity source), producing a
-	// compile-time-only "Unable to determine descriptor" warning that doesn't block the build. An
-	// attempt to disambiguate with a full method descriptor produced a harder "Cannot find target
-	// method" instead (likely an inherited-method-resolution quirk, not fully understood) -- reverted
-	// to the bare name, matching this mixin's original, already-working 1.20 form.
-	@Inject(method = "destroy", at = @At(value = "TAIL"))
-	private void damage(DamageSource damageSource, CallbackInfo ci) {
-		if (getBannerItem() != null && !getBannerItem().isEmpty()) {
-			spawnAtLocation(getBannerItem());
-			setBannerItem(ItemStack.EMPTY);
-		}
-	}
+	// The "drop banner when destroyed" hook moved to VehicleEntityMixin (boat.VehicleEntityMixin) --
+	// destroy(DamageSource) is declared on VehicleEntity, not Boat itself, and neither a bare name nor
+	// a qualified-owner target string could make Mixin resolve it while @Mixin(Boat.class) is the only
+	// declared target here (confirmed via two separate real Mixin-apply crashes). A mixin that
+	// actually targets VehicleEntity.class directly is the correct fix.
 
 	@Inject(method = "interact", at = @At(value = "HEAD"), cancellable = true)
 	private void interact(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {

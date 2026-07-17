@@ -5,6 +5,7 @@
 	"compatibilityLevel": "JAVA_17",
 	"mixins": [
 		"boat.BoatMixin",
+		"boat.VehicleEntityMixin",
 		"horse.AbstractChestedHorseMixin",
 		"horse.AbstractHorseMixin",
 		"horse.HorseInventoryMenuMixin",

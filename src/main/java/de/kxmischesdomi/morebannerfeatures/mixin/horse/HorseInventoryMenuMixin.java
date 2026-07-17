@@ -38,8 +38,13 @@ public abstract class HorseInventoryMenuMixin extends AbstractContainerMenu {
 		super(type, syncId);
 	}
 
+	// The real 1.21.1 constructor gained a trailing int parameter (extra inventory column count, e.g.
+	// for mounts with different carrying capacities) -- confirmed against the real HorseInventoryMenu
+	// source. The handler's own parameter list has to match it for the TAIL/locals injection to
+	// resolve at all; without it Mixin can't match this handler to any real constructor ("Scanned 0
+	// target(s)").
 	@Inject(method = "<init>", at = @At(value = "TAIL"), locals = LocalCapture.CAPTURE_FAILSOFT)
-	private void init(int syncId, Inventory playerInventory, Container inventory, AbstractHorse entity, CallbackInfo ci) {
+	private void init(int syncId, Inventory playerInventory, Container inventory, AbstractHorse entity, int columns, CallbackInfo ci) {
 
 		if (entity instanceof InventoryBannerable bannerable && MBFOptions.HORSE_SLOT.getBooleanValue()) {
 			this.bannerable = bannerable;
