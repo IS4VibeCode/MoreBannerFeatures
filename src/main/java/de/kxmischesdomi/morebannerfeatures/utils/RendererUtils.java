@@ -1,25 +1,20 @@
 package de.kxmischesdomi.morebannerfeatures.utils;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.math.Axis;
 import de.kxmischesdomi.morebannerfeatures.core.accessor.SideBannerable;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BannerRenderer;
-import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BannerItem;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BannerBlockEntity;
-import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -65,25 +60,22 @@ public class RendererUtils {
 	}
 
 	public static void renderCanvasFromItem(ItemStack itemStack, PoseStack matrixStack, MultiBufferSource vertexConsumers, int light, int overlay, ModelPart canvas) {
-		if (itemStack.getItem() instanceof BannerItem) {
-			List<Pair<Holder<BannerPattern>, DyeColor>> bannerPatterns = BannerBlockEntity.createPatterns(((BannerItem) itemStack.getItem()).getColor(), BannerBlockEntity.getItemPatterns(itemStack));
-			BannerRenderer.renderPatterns(matrixStack, vertexConsumers, light, overlay, canvas, ModelBakery.BANNER_BASE, true, bannerPatterns, itemStack.hasFoil());
+		// Banner patterns moved from a List<Pair<Holder<BannerPattern>, DyeColor>> (built via the
+		// now-removed BannerBlockEntity.createPatterns/getItemPatterns statics) to a real
+		// BannerPatternLayers data component, read directly off the item stack (confirmed against the
+		// real 1.21.1 BannerRenderer.java/DataComponents.java sources -- same investigation as the
+		// world converter's own ceiling-banner pattern fix).
+		if (itemStack.getItem() instanceof BannerItem bannerItem) {
+			BannerPatternLayers patterns = itemStack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
+			BannerRenderer.renderPatterns(matrixStack, vertexConsumers, light, overlay, canvas, ModelBakery.BANNER_BASE, true, bannerItem.getColor(), patterns, itemStack.hasFoil());
 		}
 
 	}
 
-	/**
-	 * Will be removed in the next version.
-	 * Couldn't be removed yet because of Waveycapes compatibility.
-	 */
-	@Deprecated(forRemoval = true)
-	public static void renderCanvas(PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay, ModelPart canvas, Material baseSprite, boolean isBanner, List<Pair<Holder<BannerPattern>, DyeColor>> patterns) {
-		BannerRenderer.renderPatterns(matrices, vertexConsumers, light, overlay, canvas, baseSprite, isBanner, patterns, false);
-	}
-
-	@Deprecated(forRemoval = true)
-	public static void renderCanvas(PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay, ModelPart canvas, Material baseSprite, boolean isBanner, List<Pair<Holder<BannerPattern>, DyeColor>> patterns, boolean glint) {
-		BannerRenderer.renderPatterns(matrices, vertexConsumers, light, overlay, canvas, baseSprite, isBanner, patterns);
-	}
+	// The two deprecated-for-removal renderCanvas(..., List<Pair<Holder<BannerPattern>, DyeColor>>, ...)
+	// overloads (kept only for an external mod, Waveycapes, which isn't part of this target modpack --
+	// confirmed absent from minecraft/mods_neoforge) are removed rather than ported: the List-based
+	// shape they took has no real vanilla equivalent left to delegate to at all now that
+	// BannerRenderer.renderPatterns itself only accepts a BannerPatternLayers.
 
 }

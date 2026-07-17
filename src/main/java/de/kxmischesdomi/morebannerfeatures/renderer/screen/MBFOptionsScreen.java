@@ -7,7 +7,7 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.OptionsList;
-import net.minecraft.client.gui.screens.OptionsSubScreen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -29,7 +29,14 @@ public class MBFOptionsScreen extends OptionsSubScreen {
 	}
 
 	protected void init() {
-		this.buttonList = new OptionsList(this.minecraft, this.width, this.height, 32, this.height - 32, 25);
+		// OptionsList's constructor changed from a 6-arg position-based one (client, width, top,
+		// bottom, itemHeight) to a 3-arg one (client, width, OptionsSubScreen) that derives its size
+		// from the screen's own HeaderAndFooterLayout -- since this screen doesn't use that layout
+		// system (unlike the base class's own intended addTitle/addContents/addFooter flow), the size
+		// is fixed up manually right after construction via updateSizeAndPosition, reproducing the
+		// original top=32/bottom=height-32 bounds exactly.
+		this.buttonList = new OptionsList(this.minecraft, this.width, this);
+		this.buttonList.updateSizeAndPosition(this.width, this.height - 64, 32);
 		this.buttonList.addSmall(getAllToDisplay());
 		this.addWidget(this.buttonList);
 		this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> {
@@ -38,13 +45,23 @@ public class MBFOptionsScreen extends OptionsSubScreen {
 		}).bounds(this.width / 2 - 100, this.height - 27, 200, 20).createNarration(supplier -> MutableComponent.create(CommonComponents.GUI_DONE.getContents())).build());
 	}
 
+	// OptionsSubScreen's addOptions() became abstract in 1.21.1 (part of its own addTitle/addContents/
+	// addFooter template-method flow) -- this screen bypasses that flow entirely via its own init()
+	// override above, so this only needs to satisfy the abstract contract, not do anything.
+	@Override
+	protected void addOptions() {
+	}
+
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-		this.renderBackground(guiGraphics);
+		// renderBackground(GuiGraphics) no longer exists -- only the 4-arg overload remains.
+		this.renderBackground(guiGraphics, mouseX, mouseY, delta);
 		this.buttonList.render(guiGraphics, mouseX, mouseY, delta);
 		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 5, 0xffffff);
 		super.render(guiGraphics, mouseX, mouseY, delta);
-		basicListRender(guiGraphics, buttonList, mouseX, mouseY, delta);
+		// basicListRender doesn't exist anywhere in the real 1.21.1 vanilla/Fabric/ModMenu API surface
+		// (checked all three) -- removed rather than guessed at; the list is already rendered above
+		// and super.render() already covers the rest of the base screen's own rendering.
 	}
 
 	public void removed() {

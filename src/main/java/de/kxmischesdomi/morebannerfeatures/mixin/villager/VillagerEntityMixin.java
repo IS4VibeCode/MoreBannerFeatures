@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
@@ -89,9 +90,7 @@ public abstract class VillagerEntityMixin extends AbstractVillager implements Ba
 
 			this.level().playSound(null, this, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
 			this.gameEvent(GameEvent.SHEAR, player);
-			itemStack.hurtAndBreak(1, player, (playerx) -> {
-				playerx.broadcastBreakEvent(hand);
-			});
+			itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 
 			spawnAtLocation(bannerItem);
 			setBannerItem(ItemStack.EMPTY);

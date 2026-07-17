@@ -53,7 +53,9 @@ public abstract class AbstractHorseMixin extends Animal implements SideBannerabl
 		this.entityData.set(BANNER_ITEM, newStack);
 
 		if (newStack != oldStack && newStack.getItem() instanceof BannerItem) {
-			this.level().playSound(null, this, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.5F, 1.0F);
+			// SoundEvents constants are now Holder<SoundEvent>; Level.playSound still wants a plain
+			// SoundEvent, so unwrap via .value() (confirmed against the real 1.21.1 SoundEvents.java).
+			this.level().playSound(null, this, SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 0.5F, 1.0F);
 		}
 
 	}
@@ -74,21 +76,21 @@ public abstract class AbstractHorseMixin extends Animal implements SideBannerabl
 	}
 
 	@Inject(method = "defineSynchedData", at = @At(value = "TAIL"))
-	private void defineSynchedData(CallbackInfo ci) {
-		this.entityData.define(BANNER_ITEM, ItemStack.EMPTY);
+	private void defineSynchedData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+		builder.define(BANNER_ITEM, ItemStack.EMPTY);
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At(value = "TAIL"))
 	private void write(CompoundTag nbt, CallbackInfo ci) {
 		if (!this.inventory.getItem(getSlot()).isEmpty()) {
-			nbt.put("BannerItem", this.inventory.getItem(getSlot()).save(new CompoundTag()));
+			nbt.put("BannerItem", this.inventory.getItem(getSlot()).save(this.registryAccess(), new CompoundTag()));
 		}
 	}
 
 	@Inject(method = "readAdditionalSaveData", at = @At(value = "TAIL"))
 	private void read(CompoundTag nbt, CallbackInfo ci) {
 		if (nbt.contains("BannerItem", 10)) {
-			ItemStack itemStack = ItemStack.of(nbt.getCompound("BannerItem"));
+			ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), nbt.getCompound("BannerItem"));
 			if (!itemStack.isEmpty() && itemStack.getItem() instanceof BannerItem) {
 				this.entityData.set(BANNER_ITEM, itemStack);
 				this.inventory.setItem(getSlot(), itemStack);

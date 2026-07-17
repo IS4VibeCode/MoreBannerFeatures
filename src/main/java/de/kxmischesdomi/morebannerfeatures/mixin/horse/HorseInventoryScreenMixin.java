@@ -26,8 +26,10 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 @Mixin(HorseInventoryScreen.class)
 public abstract class HorseInventoryScreenMixin extends AbstractContainerScreen<HorseInventoryMenu> {
 
-	private static final ResourceLocation SLOT_BACKGROUND = new ResourceLocation(MoreBannerFeatures.MOD_ID, "textures/gui/background.png");
-	private static final ResourceLocation SLOT_ICON = new ResourceLocation(MoreBannerFeatures.MOD_ID, "textures/gui/banner.png");
+	// ResourceLocation's (String, String) constructor is now private -- use the real factory method
+	// (confirmed against the real 1.21.1 ResourceLocation.java source).
+	private static final ResourceLocation SLOT_BACKGROUND = ResourceLocation.fromNamespaceAndPath(MoreBannerFeatures.MOD_ID, "textures/gui/background.png");
+	private static final ResourceLocation SLOT_ICON = ResourceLocation.fromNamespaceAndPath(MoreBannerFeatures.MOD_ID, "textures/gui/banner.png");
 
 	@Shadow @Final private AbstractHorse horse;
 

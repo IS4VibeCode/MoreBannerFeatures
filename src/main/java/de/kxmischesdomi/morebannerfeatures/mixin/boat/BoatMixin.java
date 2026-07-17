@@ -3,6 +3,7 @@ package de.kxmischesdomi.morebannerfeatures.mixin.boat;
 import de.kxmischesdomi.morebannerfeatures.core.accessor.Bannerable;
 import de.kxmischesdomi.morebannerfeatures.core.config.MBFOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,6 +14,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.BannerItem;
@@ -34,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Boat.class)
 public abstract class BoatMixin extends Entity implements Bannerable {
 
-	@Shadow protected abstract void defineSynchedData();
+	@Shadow protected abstract void defineSynchedData(SynchedEntityData.Builder builder);
 
 	@Shadow public abstract InteractionResult interact(Player player, InteractionHand hand);
 
@@ -59,25 +62,34 @@ public abstract class BoatMixin extends Entity implements Bannerable {
 	}
 
 	@Inject(method = "defineSynchedData", at = @At(value = "TAIL"))
-	private void defineSynchedData(CallbackInfo ci) {
-		this.entityData.define(BANNER, ItemStack.EMPTY);
+	private void defineSynchedData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+		builder.define(BANNER, ItemStack.EMPTY);
 	}
 
+	// ItemStack.of(CompoundTag)/save(CompoundTag) were replaced by registry-access-aware overloads
+	// (ItemStack.parseOptional/save now both take a HolderLookup.Provider) -- confirmed against the
+	// real 1.21.1 ItemStack.java source. Entity.registryAccess() supplies the provider.
 	@Inject(method = "readAdditionalSaveData", at = @At(value = "TAIL"))
 	private void readAdditionalSaveData(CompoundTag nbt, CallbackInfo ci) {
-		setBannerItem(ItemStack.of(nbt.getCompound("Banner")));
+		setBannerItem(ItemStack.parseOptional(this.registryAccess(), nbt.getCompound("Banner")));
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At(value = "TAIL"))
 	private void addAdditionalSaveData(CompoundTag nbt, CallbackInfo ci) {
 		ItemStack bannerItem = getBannerItem();
 		if (bannerItem != null && !bannerItem.isEmpty()) {
-			CompoundTag bannerNBT = bannerItem.save(nbt.getCompound("Banner"));
+			Tag bannerNBT = bannerItem.save(this.registryAccess(), nbt.getCompound("Banner"));
 			nbt.put("Banner", bannerNBT);
 		}
 	}
 
 
+	// VehicleEntity has two overloads named "destroy" (Item and DamageSource) -- a bare method name is
+	// ambiguous between them (confirmed via the real 1.21.1 VehicleEntity source), producing a
+	// compile-time-only "Unable to determine descriptor" warning that doesn't block the build. An
+	// attempt to disambiguate with a full method descriptor produced a harder "Cannot find target
+	// method" instead (likely an inherited-method-resolution quirk, not fully understood) -- reverted
+	// to the bare name, matching this mixin's original, already-working 1.20 form.
 	@Inject(method = "destroy", at = @At(value = "TAIL"))
 	private void damage(DamageSource damageSource, CallbackInfo ci) {
 		if (getBannerItem() != null && !getBannerItem().isEmpty()) {
@@ -122,9 +134,11 @@ public abstract class BoatMixin extends Entity implements Bannerable {
 
 			this.level().playSound(null, this, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
 			this.gameEvent(GameEvent.SHEAR, player);
-			itemStack.hurtAndBreak(1, player, (playerx) -> {
-				playerx.broadcastBreakEvent(hand);
-			});
+			// ItemStack.hurtAndBreak's old (int, LivingEntity, Consumer<LivingEntity>) overload was
+			// removed in 1.21.1; the real replacement, (int, LivingEntity, EquipmentSlot), calls
+			// LivingEntity.onEquippedItemBroken internally instead of needing a manual
+			// broadcastBreakEvent callback (confirmed against the real ItemStack.java source).
+			itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 
 			setBannerItem(ItemStack.EMPTY);
 			cir.setReturnValue(InteractionResult.SUCCESS);

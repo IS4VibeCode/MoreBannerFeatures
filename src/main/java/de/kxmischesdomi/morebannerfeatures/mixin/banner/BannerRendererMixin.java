@@ -48,7 +48,16 @@ public abstract class BannerRendererMixin implements BlockEntityRenderer<BannerB
 
 	}
 
-	@ModifyArgs(method = "renderPatterns(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/resources/model/Material;ZLjava/util/List;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/resources/model/Material;buffer(Lnet/minecraft/client/renderer/MultiBufferSource;Ljava/util/function/Function;Z)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
+	// renderPatterns' signature changed between 1.20 and 1.21.1: banner patterns are now a real
+	// BannerPatternLayers record (see CLAUDE.md's own investigation into this exact class while
+	// fixing the world converter's ceiling-banner pattern conversion), and the base color moved from
+	// being folded into the old "List" parameter to its own explicit DyeColor parameter. Targets the
+	// 10-param overload specifically (PoseStack, MultiBufferSource, int, int, ModelPart, Material,
+	// boolean, DyeColor, BannerPatternLayers, boolean) -- confirmed via the real 1.21.1
+	// BannerRenderer.java source that this is the overload whose own body contains the
+	// Material.buffer(MultiBufferSource, Function, boolean) call this mixin modifies (the other,
+	// 9-param overload just delegates to this one with a hardcoded trailing "false").
+	@ModifyArgs(method = "renderPatterns(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/resources/model/Material;ZLnet/minecraft/world/item/DyeColor;Lnet/minecraft/world/level/block/entity/BannerPatternLayers;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/resources/model/Material;buffer(Lnet/minecraft/client/renderer/MultiBufferSource;Ljava/util/function/Function;Z)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
 	private static void modifyArgs(Args args) {
 		if (RendererUtils.nextBannerGlint) {
 			RendererUtils.nextBannerGlint = false;

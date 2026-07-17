@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.player.Player;
@@ -54,21 +55,20 @@ public abstract class StriderMixin extends Animal implements Bannerable {
 	}
 
 	@Inject(method = "defineSynchedData", at = @At(value = "TAIL"))
-	private void defineSynchedData(CallbackInfo ci) {
-		this.entityData.define(BANNER, ItemStack.EMPTY);
+	private void defineSynchedData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+		builder.define(BANNER, ItemStack.EMPTY);
 	}
 
 	@Inject(method = "readAdditionalSaveData", at = @At(value = "TAIL"))
 	private void readAdditionalSaveData(CompoundTag nbt, CallbackInfo ci) {
-		setBannerItem(ItemStack.of(nbt.getCompound("Banner")));
+		setBannerItem(ItemStack.parseOptional(this.registryAccess(), nbt.getCompound("Banner")));
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At(value = "TAIL"))
 	private void addAdditionalSaveData(CompoundTag nbt, CallbackInfo ci) {
 		ItemStack bannerItem = getBannerItem();
 		if (bannerItem != null && !bannerItem.isEmpty()) {
-			CompoundTag bannerNBT = bannerItem.save(nbt.getCompound("Banner"));
-			nbt.put("Banner", bannerNBT);
+			nbt.put("Banner", bannerItem.save(this.registryAccess(), nbt.getCompound("Banner")));
 		}
 	}
 
@@ -111,9 +111,7 @@ public abstract class StriderMixin extends Animal implements Bannerable {
 
 			this.level().playSound(null, this, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
 			this.gameEvent(GameEvent.SHEAR, player);
-			itemStack.hurtAndBreak(1, player, (playerx) -> {
-				playerx.broadcastBreakEvent(hand);
-			});
+			itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 
 			spawnAtLocation(getBannerItem());
 			setBannerItem(ItemStack.EMPTY);

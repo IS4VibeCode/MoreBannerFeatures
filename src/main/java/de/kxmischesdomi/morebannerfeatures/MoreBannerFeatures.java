@@ -5,7 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import de.kxmischesdomi.morebannerfeatures.core.config.MBFConfigManager;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.loader.FabricLoader;
+import net.fabricmc.loader.api.FabricLoader;
 
 public class MoreBannerFeatures implements ModInitializer {
 
@@ -21,7 +21,7 @@ public class MoreBannerFeatures implements ModInitializer {
 
 	public static boolean isTrinketsInstalled() {
 		if (trinketsInstalled == null) {
-			trinketsInstalled = FabricLoader.INSTANCE.getAllMods().stream().anyMatch(modContainer -> modContainer.getMetadata().getId().equalsIgnoreCase("trinkets"));
+			trinketsInstalled = FabricLoader.getInstance().getAllMods().stream().anyMatch(modContainer -> modContainer.getMetadata().getId().equalsIgnoreCase("trinkets"));
 		}
 		return trinketsInstalled;
 	}

@@ -1,10 +1,12 @@
 plugins {
-	id 'fabric-loom' version '1.0-SNAPSHOT'
+	id 'fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
-sourceCompatibility = JavaVersion.VERSION_16
-targetCompatibility = JavaVersion.VERSION_16
+// Minecraft 1.21.1 (via Loom) requires JDK 21 -- confirmed throughout this repo's other Fabric/
+// NeoForge ports (java/CLAUDE.md §0, §3o).
+sourceCompatibility = JavaVersion.VERSION_21
+targetCompatibility = JavaVersion.VERSION_21
 
 archivesBaseName = project.archives_base_name
 version = project.mod_version
@@ -23,8 +25,11 @@ repositories {
 		url = "https://maven.terraformersmc.com/"
 	}
 	maven {
+		// The old ladysnake.jfrog.io Artifactory instance is dead (returns a "reactivate-server"
+		// 409). This is Ladysnake's current repo -- confirmed via this same repo's own later
+		// MoreBannerFeatures branches (origin/1.21.6-1.21.8, origin/26.1), which already use it.
 		name = "Ladysnake Libs"
-		url = "https://ladysnake.jfrog.io/artifactory/mods"
+		url = "https://maven.ladysnake.org/releases"
 	}
 }
 
@@ -42,7 +47,15 @@ dependencies {
 
 	modImplementation "dev.emi:trinkets:${project.trinkets_version}"
 
-	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	// maven.terraformersmc.com serves ModMenu's chunked-transfer-encoded jar downloads corrupted in
+	// this environment ("Premature end of chunk coded message body") regardless of which ModMenu
+	// version is requested -- a network/transport problem, not a bad version pin. flatDir's own repo
+	// priority didn't reliably bypass the network for this one dependency, so this references the
+	// real local jar (java/modmenu-11.0.4.jar, copied into libs/) directly -- no repository lookup at
+	// all for this one dependency. Sandbox-only workaround -- do not commit libs/ or this line if/when
+	// the network issue is no longer a problem on this machine; revert to the commented-out form below.
+	// modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	modCompileOnly files("libs/modmenu-${project.modmenu_version}.jar")
 
 	implementation 'com.github.jitpack:gradle-simple:1.1'
 }
@@ -62,8 +75,8 @@ tasks.withType(JavaCompile).configureEach {
 	// If Javadoc is generated, this must be specified in that task too.
 	it.options.encoding = "UTF-8"
 
-	// Minecraft 1.17 (21w19a) upwards uses Java 16.
-	it.options.release = 16
+	// Minecraft 1.20.5+ requires Java 21.
+	it.options.release = 21
 }
 
 java {
