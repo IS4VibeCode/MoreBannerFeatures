@@ -40,8 +40,16 @@ public abstract class AbstractHorseMixin extends Animal implements SideBannerabl
 		super(entityType, world);
 	}
 
-	@Inject(method = "getInventorySize", at = @At(value = "RETURN"), cancellable = true)
-	private void getInventorySize(CallbackInfoReturnable<Integer> cir) {
+	// Targeting the instance no-arg getInventorySize() alone isn't enough: on the client,
+	// ClientPacketListener.handleHorseScreenOpen builds its own throwaway sync container via
+	// AbstractHorse.getInventorySize(int) -- the static overload the instance method delegates to --
+	// called directly, never going through this entity instance at all. Patching only the instance
+	// method left the client's container one slot short of the server's real (patched) one; for a
+	// Camel (0 cargo columns, so the base size has zero slack) that's exactly the "Index 1 out of
+	// bounds for length 1" crash confirmed in a real client log. Targeting the static overload instead
+	// patches both callers uniformly, since the instance method's own body just returns its result.
+	@Inject(method = "getInventorySize(I)I", at = @At(value = "RETURN"), cancellable = true)
+	private static void getInventorySize(int columns, CallbackInfoReturnable<Integer> cir) {
 		cir.setReturnValue(cir.getReturnValue() + 1);
 	}
 
